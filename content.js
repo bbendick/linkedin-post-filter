@@ -19,7 +19,7 @@ function filterPosts() {
   document.querySelectorAll("p").forEach((p) => {
     const text = p.innerText?.trim();
     if (!text) return;
-    if (!SUPPRESSED_LABELS.some((l) => l.toLowerCase() === text.toLowerCase())) return;
+    if (!SUPPRESSED_LABELS.some((l) => text.toLowerCase().startsWith(l.toLowerCase()))) return;
 
     const root = findPostRoot(p);
     if (!root || root.dataset.liFiltered) return;
