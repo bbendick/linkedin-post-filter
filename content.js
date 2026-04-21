@@ -1,4 +1,4 @@
-const SUPPRESSED_LABELS = ["Suggested", "Promoted"];
+const SUPPRESSED_LABELS = ["Suggested", "Promoted", "Jobs recommended for you"];
 
 // Walk up the DOM from a matched label <p> to find the post card root.
 // The card is the nearest ancestor [role="listitem"] with a componentkey.
