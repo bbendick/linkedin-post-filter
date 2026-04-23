@@ -1,86 +1,80 @@
-const SUPPRESSED_LABELS = ["Suggested", "Promoted", "Jobs recommended for you", "Recommended for you", "See who's hiring"];
-
-const ACTIVITY_TYPES = [
-  { label: "Likes",      matches: ["likes this", "like this"] },
-  { label: "Loves",      matches: ["loves this", "love this"] },
-  { label: "Celebrates", matches: ["celebrates this"] },
-  { label: "Reposts",    matches: ["reposted this"] },
-  { label: "Insightful", matches: ["finds this insightful"] },
+const FILTERS = [
+  { key: "promoted",    label: "Promoted",            defaultShow: false, type: "label",    matches: ["Promoted"] },
+  { key: "suggested",   label: "Suggested",           defaultShow: false, type: "label",    matches: ["Suggested"] },
+  { key: "jobs",        label: "Job Recommendations", defaultShow: false, type: "label",    matches: ["Jobs recommended for you"] },
+  { key: "recommended", label: "Recommended for You", defaultShow: false, type: "label",    matches: ["Recommended for you"] },
+  { key: "hiring",      label: "See Who's Hiring",    defaultShow: false, type: "label",    matches: ["See who's hiring"] },
+  { key: "likes",       label: "Likes",               defaultShow: true,  type: "activity", matches: ["likes this", "like this"] },
+  { key: "loves",       label: "Loves",               defaultShow: true,  type: "activity", matches: ["loves this", "love this"] },
+  { key: "celebrates",  label: "Celebrates",          defaultShow: true,  type: "activity", matches: ["celebrates this"] },
+  { key: "comments",   label: "Comments",            defaultShow: true,  type: "activity", matches: ["commented on this"] },
+  { key: "reposts",    label: "Reposts",              defaultShow: true,  type: "activity", matches: ["reposted this"] },
+  { key: "insightful",  label: "Insightful",          defaultShow: true,  type: "activity", matches: ["finds this insightful"] },
+  { key: "people",      label: "Posts from People",   defaultShow: true,  type: "people" },
+  { key: "groups",      label: "Posts from Groups",   defaultShow: true,  type: "groups" },
 ];
 
-let focusMode = localStorage.getItem("li-filter-focus") === "1";
+const FILTER_MAP = Object.fromEntries(FILTERS.map(f => [f.key, f]));
 
-function getAllowedTypes() {
-  try { return JSON.parse(localStorage.getItem("li-filter-allowed") || "[]"); }
-  catch { return []; }
+let filterState = (() => {
+  try { return JSON.parse(localStorage.getItem("li-filter-state") || "{}"); }
+  catch { return {}; }
+})();
+
+function isShown(key) {
+  return key in filterState ? filterState[key] : FILTER_MAP[key].defaultShow;
 }
 
-function setAllowedTypes(types) {
-  localStorage.setItem("li-filter-allowed", JSON.stringify(types));
+function updateFilter(key, value) {
+  filterState[key] = value;
+  localStorage.setItem("li-filter-state", JSON.stringify(filterState));
 }
 
-function findPostRoot(el) {
-  let cur = el.parentElement;
-  while (cur && cur !== document.body) {
-    if (cur.getAttribute("role") === "listitem" && cur.hasAttribute("componentkey")) return cur;
-    cur = cur.parentElement;
+function findLabelFilter(post) {
+  for (const p of post.querySelectorAll("p")) {
+    const text = p.innerText?.trim();
+    if (!text) continue;
+    for (const f of FILTERS) {
+      if (f.type !== "label") continue;
+      if (f.matches.some(m => text.toLowerCase().startsWith(m.toLowerCase()))) return f.key;
+    }
   }
   return null;
 }
 
-// Activity posts (liked/commented/reposted by someone) have two <hr role="presentation">
-// separators — one after the activity header, one before the action bar.
-// Direct posts have only one (before the action bar).
-function isActivityPost(postEl) {
-  return postEl.querySelectorAll('hr[role="presentation"]').length > 1;
-}
-
-// Find which ACTIVITY_TYPE this post matches by checking <p> elements that appear
-// before the first <hr> (i.e. in the activity header, not the post body).
-function getActivityType(postEl) {
+// Check <p> elements before the first <hr> to avoid matching post body text.
+function getActivityFilter(postEl) {
   const firstHr = postEl.querySelector('hr[role="presentation"]');
   if (!firstHr) return null;
   for (const p of postEl.querySelectorAll("p")) {
     if (!(firstHr.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
     const text = p.innerText?.trim().toLowerCase();
     if (!text) continue;
-    for (const type of ACTIVITY_TYPES) {
-      if (type.matches.some((m) => text.endsWith(m.toLowerCase()))) return type.label;
+    for (const f of FILTERS) {
+      if (f.type !== "activity") continue;
+      if (f.matches.some(m => text.endsWith(m.toLowerCase()))) return f.key;
     }
   }
   return null;
 }
 
-function filterPost(post) {
-  // Label-based suppression — always active
-  if (!post.dataset.liLabel) {
-    for (const p of post.querySelectorAll("p")) {
-      const text = p.innerText?.trim();
-      if (!text) continue;
-      if (!SUPPRESSED_LABELS.some((l) => text.toLowerCase().startsWith(l.toLowerCase()))) continue;
-      post.dataset.liLabel = "1";
-      post.style.display = "none";
-      console.debug("[li-filter] label suppressed:", text);
-      break;
-    }
-  }
-  if (post.dataset.liLabel) return;
+function categorizePost(post) {
+  if (post.dataset.liKey) return post.dataset.liKey;
 
-  // Focus mode — suppress activity posts unless their type is allowed
-  if (focusMode && isActivityPost(post)) {
-    const type = getActivityType(post);
-    const allowed = getAllowedTypes();
-    if (!type || !allowed.includes(type)) {
-      post.dataset.liFocus = "1";
-      post.style.display = "none";
-    } else if (post.dataset.liFocus) {
-      delete post.dataset.liFocus;
-      post.style.display = "";
-    }
-  } else if (!focusMode && post.dataset.liFocus) {
-    delete post.dataset.liFocus;
-    post.style.display = "";
-  }
+  const labelKey = findLabelFilter(post);
+  if (labelKey) { post.dataset.liKey = labelKey; return labelKey; }
+
+  const activityKey = getActivityFilter(post);
+  if (activityKey) { post.dataset.liKey = activityKey; return activityKey; }
+
+  // TODO: detect group posts
+  post.dataset.liKey = "people";
+  return "people";
+}
+
+function filterPost(post) {
+  const key = categorizePost(post);
+  post.style.display = isShown(key) ? "" : "none";
 }
 
 function filterAll() {
@@ -118,24 +112,10 @@ observer.observe(document.body, { childList: true, subtree: true });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "GET_STATE") {
-    sendResponse({ focusMode, allowedTypes: getAllowedTypes() });
-  } else if (msg.type === "SET_FOCUS_MODE") {
-    focusMode = msg.value;
-    localStorage.setItem("li-filter-focus", focusMode ? "1" : "0");
-    if (focusMode) {
-      sendResponse({ focusMode, allowedTypes: getAllowedTypes() });
-      window.location.reload();
-    } else {
-      filterAll();
-      sendResponse({ focusMode, allowedTypes: getAllowedTypes() });
-    }
-  } else if (msg.type === "TOGGLE_TYPE") {
-    const allowed = getAllowedTypes();
-    const idx = allowed.indexOf(msg.label);
-    if (msg.enabled && idx === -1) allowed.push(msg.label);
-    if (!msg.enabled && idx !== -1) allowed.splice(idx, 1);
-    setAllowedTypes(allowed);
+    sendResponse({ state: filterState });
+  } else if (msg.type === "SET_FILTER") {
+    updateFilter(msg.key, msg.value);
     filterAll();
-    sendResponse({ allowedTypes: allowed });
+    sendResponse({ state: filterState });
   }
 });

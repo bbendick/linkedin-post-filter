@@ -5,36 +5,19 @@
   <title>LinkedIn Post Filter</title>
   <style>
     body { font-family: sans-serif; width: 240px; padding: 12px; margin: 0; }
-    h2 { font-size: 14px; margin: 0 0 8px; }
-    p.desc { font-size: 12px; color: #555; margin: 0 0 10px; }
+    h2 { font-size: 14px; margin: 0 0 10px; }
 
-    button.toggle {
-      width: 100%;
-      padding: 8px;
-      font-size: 13px;
-      cursor: pointer;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      background: #f5f5f5;
-      text-align: left;
-    }
-    button.toggle.active {
-      background: #0a66c2;
-      color: white;
-      border-color: #0a66c2;
-    }
+    hr { border: none; border-top: 1px solid #e0e0e0; margin: 8px 0; }
 
-    #typeList { margin-top: 10px; display: none; }
-    #typeList hr { border: none; border-top: 1px solid #e0e0e0; margin: 8px 0; }
-    #typeRows { padding-left: 12px; }
+    #filterRows { padding-left: 12px; }
 
-    .type-row {
+    .filter-row {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-bottom: 6px;
     }
-    .type-label { font-size: 13px; }
+    .filter-label { font-size: 13px; }
 
     .switch { position: relative; display: inline-block; width: 32px; height: 18px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -60,13 +43,7 @@
 </head>
 <body>
   <h2>LinkedIn Post Filter</h2>
-  <p class="desc">Suppressing promoted, suggested, and other noise.</p>
-  <button id="focusToggle" class="toggle">Focus Mode: Off</button>
-  <div id="typeList">
-    <hr>
-    <p class="desc" style="margin-bottom:6px;">Show in focus mode:</p>
-    <div id="typeRows"></div>
-  </div>
+  <div id="filterRows"></div>
   <script src="popup.js"></script>
 </body>
 </html>

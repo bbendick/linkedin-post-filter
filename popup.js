@@ -1,67 +1,74 @@
-const ACTIVITY_TYPES = ["Likes", "Loves", "Celebrates", "Reposts", "Insightful"];
+const FILTER_GROUPS = [
+  [
+    { key: "people",      label: "Posts from People",   defaultShow: true },
+    { key: "groups",      label: "Posts from Groups",   defaultShow: true },
+  ],
+  [
+    { key: "likes",       label: "Likes",               defaultShow: true },
+    { key: "loves",       label: "Loves",               defaultShow: true },
+    { key: "celebrates",  label: "Celebrates",          defaultShow: true },
+    { key: "comments",    label: "Comments",            defaultShow: true },
+    { key: "reposts",     label: "Reposts",             defaultShow: true },
+    { key: "insightful",  label: "Insightful",          defaultShow: true },
+  ],
+  [
+    { key: "promoted",    label: "Promoted",            defaultShow: false },
+    { key: "suggested",   label: "Suggested",           defaultShow: false },
+    { key: "jobs",        label: "Job Recommendations", defaultShow: false },
+    { key: "recommended", label: "Recommended for You", defaultShow: false },
+    { key: "hiring",      label: "See Who's Hiring",    defaultShow: false },
+  ],
+];
 
-const focusBtn = document.getElementById("focusToggle");
-const typeList = document.getElementById("typeList");
-const typeRows = document.getElementById("typeRows");
+const filterRows = document.getElementById("filterRows");
+const checkboxes = {};
 
-const typeCheckboxes = {};
-ACTIVITY_TYPES.forEach((label) => {
-  const row = document.createElement("div");
-  row.className = "type-row";
+FILTER_GROUPS.forEach((group, groupIdx) => {
+  if (groupIdx > 0) {
+    filterRows.appendChild(document.createElement("hr"));
+  }
 
-  const switchLabel = document.createElement("label");
-  switchLabel.className = "switch";
+  group.forEach(({ key, label, defaultShow }) => {
+    const row = document.createElement("div");
+    row.className = "filter-row";
 
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
+    const switchLabel = document.createElement("label");
+    switchLabel.className = "switch";
 
-  const slider = document.createElement("span");
-  slider.className = "slider";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
 
-  switchLabel.appendChild(checkbox);
-  switchLabel.appendChild(slider);
+    const slider = document.createElement("span");
+    slider.className = "slider";
 
-  const span = document.createElement("span");
-  span.className = "type-label";
-  span.textContent = label;
+    switchLabel.appendChild(checkbox);
+    switchLabel.appendChild(slider);
 
-  checkbox.addEventListener("change", () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-      chrome.tabs.sendMessage(tab.id, { type: "TOGGLE_TYPE", label, enabled: checkbox.checked }, (res) => {
-        if (chrome.runtime.lastError || !res) return;
-        checkbox.checked = res.allowedTypes.includes(label);
+    const span = document.createElement("span");
+    span.className = "filter-label";
+    span.textContent = label;
+
+    checkbox.addEventListener("change", () => {
+      chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+        chrome.tabs.sendMessage(tab.id, { type: "SET_FILTER", key, value: checkbox.checked }, (res) => {
+          if (chrome.runtime.lastError || !res) return;
+          checkbox.checked = key in res.state ? res.state[key] : defaultShow;
+        });
       });
     });
-  });
 
-  typeCheckboxes[label] = checkbox;
-  row.appendChild(switchLabel);
-  row.appendChild(span);
-  typeRows.appendChild(row);
+    checkboxes[key] = { checkbox, defaultShow };
+    row.appendChild(switchLabel);
+    row.appendChild(span);
+    filterRows.appendChild(row);
+  });
 });
-
-function updateUI(focusMode, allowedTypes) {
-  focusBtn.textContent = focusMode ? "Focus Mode: On" : "Focus Mode: Off";
-  focusBtn.classList.toggle("active", focusMode);
-  typeList.style.display = focusMode ? "block" : "none";
-  ACTIVITY_TYPES.forEach((label) => {
-    typeCheckboxes[label].checked = allowedTypes.includes(label);
-  });
-}
 
 chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
   chrome.tabs.sendMessage(tab.id, { type: "GET_STATE" }, (res) => {
     if (chrome.runtime.lastError || !res) return;
-    updateUI(res.focusMode, res.allowedTypes);
-  });
-});
-
-focusBtn.addEventListener("click", () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-    const newMode = !focusBtn.classList.contains("active");
-    chrome.tabs.sendMessage(tab.id, { type: "SET_FOCUS_MODE", value: newMode }, (res) => {
-      if (chrome.runtime.lastError || !res) return;
-      updateUI(res.focusMode, res.allowedTypes);
-    });
+    for (const [key, { checkbox, defaultShow }] of Object.entries(checkboxes)) {
+      checkbox.checked = key in res.state ? res.state[key] : defaultShow;
+    }
   });
 });
