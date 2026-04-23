@@ -1,17 +1,21 @@
 const FILTER_GROUPS = [
   [
-    { key: "people",      label: "Posts from People",   defaultShow: true },
-    { key: "groups",      label: "Posts from Groups",   defaultShow: true },
+    { key: "people",    label: "Posts from People",    defaultShow: true },
+    { key: "companies", label: "Posts from Companies", defaultShow: true },
+    { key: "groups",    label: "Posts from Groups",    defaultShow: true },
   ],
   [
     { key: "likes",       label: "Likes",               defaultShow: true },
     { key: "loves",       label: "Loves",               defaultShow: true },
     { key: "celebrates",  label: "Celebrates",          defaultShow: true },
+    { key: "supports",    label: "Supports",            defaultShow: true },
+    { key: "haha",        label: "Haha",                defaultShow: true },
     { key: "comments",    label: "Comments",            defaultShow: true },
     { key: "reposts",     label: "Reposts",             defaultShow: true },
     { key: "insightful",  label: "Insightful",          defaultShow: true },
   ],
   [
+    { key: "jobupdates",  label: "Job Updates",         defaultShow: true },
     { key: "promoted",    label: "Promoted",            defaultShow: false },
     { key: "suggested",   label: "Suggested",           defaultShow: false },
     { key: "jobs",        label: "Job Recommendations", defaultShow: false },

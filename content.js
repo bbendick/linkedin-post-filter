@@ -6,12 +6,16 @@ const FILTERS = [
   { key: "hiring",      label: "See Who's Hiring",    defaultShow: false, type: "label",    matches: ["See who's hiring"] },
   { key: "likes",       label: "Likes",               defaultShow: true,  type: "activity", matches: ["likes this", "like this"] },
   { key: "loves",       label: "Loves",               defaultShow: true,  type: "activity", matches: ["loves this", "love this"] },
-  { key: "celebrates",  label: "Celebrates",          defaultShow: true,  type: "activity", matches: ["celebrates this"] },
-  { key: "comments",   label: "Comments",            defaultShow: true,  type: "activity", matches: ["commented on this"] },
+  { key: "celebrates",  label: "Celebrates",          defaultShow: true,  type: "activity", matches: ["celebrates this", "celebrate this"] },
+  { key: "supports",    label: "Supports",            defaultShow: true,  type: "activity", matches: ["supports this"] },
+  { key: "haha",        label: "Haha",                defaultShow: true,  type: "activity", matches: ["finds this funny"] },
+  { key: "comments",    label: "Comments",             defaultShow: true,  type: "activity", matches: ["commented on this"] },
   { key: "reposts",    label: "Reposts",              defaultShow: true,  type: "activity", matches: ["reposted this"] },
+  { key: "jobupdates", label: "Job Updates",          defaultShow: true,  type: "activity", matches: ["job update"] },
   { key: "insightful",  label: "Insightful",          defaultShow: true,  type: "activity", matches: ["finds this insightful"] },
-  { key: "people",      label: "Posts from People",   defaultShow: true,  type: "people" },
-  { key: "groups",      label: "Posts from Groups",   defaultShow: true,  type: "groups" },
+  { key: "people",      label: "Posts from People",    defaultShow: true,  type: "people" },
+  { key: "companies",   label: "Posts from Companies", defaultShow: true,  type: "companies" },
+  { key: "groups",      label: "Posts from Groups",    defaultShow: true,  type: "groups" },
 ];
 
 const FILTER_MAP = Object.fromEntries(FILTERS.map(f => [f.key, f]));
@@ -42,12 +46,25 @@ function findLabelFilter(post) {
   return null;
 }
 
+// Check <a href> elements before the first <hr> to identify company/group/person posts.
+function getAuthorType(post) {
+  const firstHr = post.querySelector('hr[role="presentation"]');
+  for (const a of post.querySelectorAll("a[href]")) {
+    if (firstHr && !(firstHr.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+    const href = a.getAttribute("href");
+    if (/\/company\//.test(href)) return "companies";
+    if (/\/groups\//.test(href)) return "groups";
+    if (/\/in\//.test(href)) return "people";
+  }
+  return "people";
+}
+
 // Check <p> elements before the first <hr> to avoid matching post body text.
+// When no <hr> exists (e.g. job updates), checks all <p> elements.
 function getActivityFilter(postEl) {
   const firstHr = postEl.querySelector('hr[role="presentation"]');
-  if (!firstHr) return null;
   for (const p of postEl.querySelectorAll("p")) {
-    if (!(firstHr.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
+    if (firstHr && !(firstHr.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_PRECEDING)) continue;
     const text = p.innerText?.trim().toLowerCase();
     if (!text) continue;
     for (const f of FILTERS) {
@@ -67,9 +84,9 @@ function categorizePost(post) {
   const activityKey = getActivityFilter(post);
   if (activityKey) { post.dataset.liKey = activityKey; return activityKey; }
 
-  // TODO: detect group posts
-  post.dataset.liKey = "people";
-  return "people";
+  const key = getAuthorType(post);
+  post.dataset.liKey = key;
+  return key;
 }
 
 function filterPost(post) {
