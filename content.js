@@ -91,7 +91,12 @@ function categorizePost(post) {
 
 function filterPost(post) {
   const key = categorizePost(post);
-  post.style.display = isShown(key) ? "" : "none";
+  const shown = isShown(key);
+  let el = post;
+  while (el && el !== document.body && !el.dataset.displayContents) {
+    el.style.display = shown ? "" : "none";
+    el = el.parentElement;
+  }
 }
 
 function filterAll() {
