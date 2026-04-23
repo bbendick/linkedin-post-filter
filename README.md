@@ -1,14 +1,6 @@
 # LinkedIn Post Filter
 
-A Chrome extension that suppresses unwanted posts from the LinkedIn feed.
-
-## What it hides
-
-- **Promoted** posts and ads
-- **Suggested** posts
-- **Recommended for you** widgets
-- **Jobs recommended for you** carousels
-- **See who's hiring** prompts
+A Chrome extension that gives you control over what appears in your LinkedIn feed.
 
 ## Installation
 
@@ -19,10 +11,38 @@ A Chrome extension that suppresses unwanted posts from the LinkedIn feed.
 
 To pick up new versions, click the refresh icon on the extension card after pulling changes.
 
+## Pinning the extension
+
+Click the puzzle piece icon in the Chrome toolbar, find **LinkedIn Post Filter**, and click the pin icon. This keeps the extension icon visible in your toolbar so you can open the controls at any time without digging through the extensions menu.
+
+## What you can control
+
+All filters are individual toggles — blue/left means shown, grey/right means hidden. Your settings persist across sessions.
+
+**Post types**
+- Posts from People
+- Posts from Companies
+- Posts from Groups
+
+**Activity** (posts surfaced because someone in your network reacted or engaged)
+- Reposts, Comments, Insightful, Likes, Loves, Celebrates, Supports, Haha
+- Job Updates
+
+**Noise** (hidden by default)
+- Promoted posts and ads
+- Suggested posts
+- Job Recommendations
+- Recommended for You
+- See Who's Hiring
+
 ## How it works
 
-A content script runs on `linkedin.com/feed` and watches for dynamically loaded posts via `MutationObserver`. It detects unwanted posts by matching visible label text (e.g. "Promoted", "Suggested") inside feed post containers, then hides the containing card. CSS class names on LinkedIn are obfuscated and change frequently, so the filter relies on element roles, `componentkey` attributes, and text content instead.
+A content script runs on `linkedin.com/feed` and watches for posts via `MutationObserver`. It categorizes each post by inspecting visible text and DOM structure — avoiding LinkedIn's obfuscated CSS class names entirely in favor of element roles, `componentkey` attributes, and text content — then hides or shows it based on your current filter settings.
 
 ## Adding new filters
 
-Add label strings to `SUPPRESSED_LABELS` in `content.js`. The match is case-insensitive and uses `startsWith`, so `"Promoted"` also catches `"Promoted by Acme Corp"`.
+To add a new label-based filter (like "Promoted"), add an entry to `FILTERS` in `content.js` with `type: "label"` and the text to match. The match is case-insensitive and uses `startsWith`.
+
+To add a new activity type (like "Likes"), add an entry with `type: "activity"` and the phrase that appears in the activity header (e.g. `"likes this"`). The match uses `endsWith`.
+
+Then add the corresponding entry to `FILTER_GROUPS` in `popup.js`.
