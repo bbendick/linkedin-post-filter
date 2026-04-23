@@ -4,10 +4,11 @@
   <meta charset="utf-8" />
   <title>LinkedIn Post Filter</title>
   <style>
-    body { font-family: sans-serif; width: 240px; padding: 12px; }
+    body { font-family: sans-serif; width: 240px; padding: 12px; margin: 0; }
     h2 { font-size: 14px; margin: 0 0 8px; }
-    p  { font-size: 12px; color: #555; margin: 0 0 12px; }
-    button {
+    p.desc { font-size: 12px; color: #555; margin: 0 0 10px; }
+
+    button.toggle {
       width: 100%;
       padding: 8px;
       font-size: 13px;
@@ -15,18 +16,57 @@
       border: 1px solid #ccc;
       border-radius: 4px;
       background: #f5f5f5;
+      text-align: left;
     }
-    button.active {
+    button.toggle.active {
       background: #0a66c2;
       color: white;
       border-color: #0a66c2;
     }
+
+    #typeList { margin-top: 10px; display: none; }
+    #typeList hr { border: none; border-top: 1px solid #e0e0e0; margin: 8px 0; }
+    #typeRows { padding-left: 12px; }
+
+    .type-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .type-label { font-size: 13px; }
+
+    .switch { position: relative; display: inline-block; width: 32px; height: 18px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: #ccc;
+      border-radius: 18px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 12px; height: 12px;
+      left: 16px; top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .slider { background: #0a66c2; }
+    .switch input:checked + .slider:before { transform: translateX(-14px); }
   </style>
 </head>
 <body>
   <h2>LinkedIn Post Filter</h2>
-  <p>Suppressing promoted, suggested, and other noise.</p>
-  <button id="focusToggle">Focus Mode: Off</button>
+  <p class="desc">Suppressing promoted, suggested, and other noise.</p>
+  <button id="focusToggle" class="toggle">Focus Mode: Off</button>
+  <div id="typeList">
+    <hr>
+    <p class="desc" style="margin-bottom:6px;">Show in focus mode:</p>
+    <div id="typeRows"></div>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>
