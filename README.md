@@ -35,9 +35,17 @@ All filters are individual toggles — blue/left means shown, grey/right means h
 - Recommended for You
 - See Who's Hiring
 
+**Previously Seen Posts**
+- Turn this off to hide posts you already scrolled past on an earlier visit. Useful for catching up after time away: when the tab gets slow, reload the page to free memory, and what you've already read stays out of the way.
+- A post counts as seen once at least half of it (or half the screen) has been visible. History is kept on your computer for 45 days. Use **Clear seen history** in the popup to reset it.
+
+## Hidden-post bars
+
+Hidden posts collapse into slim bars ("5 hidden posts · click to show"), one bar per 5 hidden posts. Click a bar to show those posts. The bars stop the feed from loading endlessly: if hidden posts took up no space, LinkedIn's infinite scroll would keep loading new posts nonstop, which could crash the tab.
+
 ## How it works
 
-A content script runs on `linkedin.com/feed` and watches for posts via `MutationObserver`. It categorizes each post by inspecting visible text and DOM structure — avoiding LinkedIn's obfuscated CSS class names entirely in favor of element roles, `componentkey` attributes, and text content — then hides or shows it based on your current filter settings.
+A content script runs on `linkedin.com/feed` and watches for posts via `MutationObserver`. It categorizes each post by inspecting visible text and DOM structure — avoiding LinkedIn's obfuscated CSS class names entirely in favor of element roles, `componentkey` attributes, and text content — then hides or shows it based on your current filter settings. New posts are processed in batches, and hiding is done through an injected stylesheet rather than inline styles.
 
 ## Adding new filters
 

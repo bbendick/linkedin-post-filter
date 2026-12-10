@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LinkedIn Post Filter",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "description": "Suppress unwanted LinkedIn posts (Suggested, Promoted, etc.)",
   "permissions": ["storage", "activeTab"],
   "host_permissions": ["https://www.linkedin.com/*"],

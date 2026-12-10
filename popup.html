@@ -48,6 +48,17 @@
     }
     .switch input:checked + .slider { background: #0a66c2; }
     .switch input:checked + .slider:before { transform: translateX(-14px); }
+
+    #clearSeen {
+      margin: 2px 0 0 12px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fafafa;
+      cursor: pointer;
+    }
+    #clearSeen:hover { background: #f0f0f0; }
   </style>
 </head>
 <body>
@@ -55,6 +66,7 @@
   <p class="desc">Choose what shows in your feed</p>
   <hr>
   <div id="filterRows"></div>
+  <button id="clearSeen">Clear seen history</button>
   <script src="popup.js"></script>
 </body>
 </html>

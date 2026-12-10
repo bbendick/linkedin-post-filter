@@ -22,9 +22,21 @@ const FILTER_GROUPS = [
     { key: "recommended", label: "Recommended for You", defaultShow: false },
     { key: "hiring",      label: "See Who's Hiring",    defaultShow: false },
   ],
+  [
+    { key: "seen",        label: "Previously Seen Posts", defaultShow: true },
+  ],
 ];
 
 const filterRows = document.getElementById("filterRows");
+const clearSeenBtn = document.getElementById("clearSeen");
+
+function withActiveTab(fn) {
+  chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => tab && fn(tab));
+}
+
+function showSeenCount(n) {
+  clearSeenBtn.textContent = `Clear seen history (${n ?? 0})`;
+}
 const checkboxes = {};
 
 FILTER_GROUPS.forEach((group, groupIdx) => {
@@ -53,7 +65,7 @@ FILTER_GROUPS.forEach((group, groupIdx) => {
     span.textContent = label;
 
     checkbox.addEventListener("change", () => {
-      chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+      withActiveTab((tab) => {
         chrome.tabs.sendMessage(tab.id, { type: "SET_FILTER", key, value: checkbox.checked }, (res) => {
           if (chrome.runtime.lastError || !res) return;
           checkbox.checked = key in res.state ? res.state[key] : defaultShow;
@@ -68,11 +80,21 @@ FILTER_GROUPS.forEach((group, groupIdx) => {
   });
 });
 
-chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+withActiveTab((tab) => {
   chrome.tabs.sendMessage(tab.id, { type: "GET_STATE" }, (res) => {
     if (chrome.runtime.lastError || !res) return;
     for (const [key, { checkbox, defaultShow }] of Object.entries(checkboxes)) {
       checkbox.checked = key in res.state ? res.state[key] : defaultShow;
     }
+    showSeenCount(res.seenCount);
+  });
+});
+
+clearSeenBtn.addEventListener("click", () => {
+  withActiveTab((tab) => {
+    chrome.tabs.sendMessage(tab.id, { type: "CLEAR_SEEN" }, (res) => {
+      if (chrome.runtime.lastError || !res) return;
+      showSeenCount(res.seenCount);
+    });
   });
 });
